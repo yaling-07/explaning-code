@@ -1,0 +1,339 @@
+"use client";
+import React, { useState } from "react";
+import {
+  Layout,
+  Button,
+  Badge,
+  Typography,
+  Menu,
+  Dropdown,
+  Avatar,
+  Space,
+  Grid,
+  Drawer,
+} from "antd";
+import type { MenuProps } from "antd";
+import {
+  BellOutlined,
+  BarChartOutlined,
+  MenuOutlined,
+  UserOutlined,
+  LogoutOutlined,
+  HomeFilled,
+} from "@ant-design/icons";
+
+const { Header } = Layout;
+const { Text } = Typography;
+
+type NavItem = Required<MenuProps>["items"][number];
+
+interface User {
+  name: string;
+  email: string;
+  avatarUrl: string;
+}
+
+interface HeaderProps {
+  navItems?: NavItem[]; // Mảng các mục menu, có thể không truyền vào
+  defaultSelectedKey?: string; // Key của mục menu được chọn mặc định
+  user?: User | null; // Dữ liệu người dùng, có thể là null nếu chưa đăng nhập
+  notificationCount?: number; // Số lượng thông báo
+}
+
+/**
+ * Component DashboardHeader
+ *
+ * Header đa năng dùng chung cho toàn bộ trang web.
+ * - Tự động thay đổi giao diện giữa desktop và mobile (responsive).
+ * - Nhận menu điều hướng động tùy theo từng trang.
+ * - Hiển thị thông báo và dropdown thông tin người dùng.
+ */
+export default function DashboardHeader({
+  // Gán giá trị mặc định cho các props
+  navItems,
+  defaultSelectedKey = "home",
+  user = null,
+  notificationCount = 3,
+}: HeaderProps) {
+  // --- PHẦN 3: KHAI BÁO STATE VÀ HOOKS ---
+
+  // `useBreakpoint` là hook của Ant Design giúp theo dõi kích thước màn hình.
+  // Nó trả về một object (ví dụ: { xs: true, sm: true, md: false }) cho biết màn hình hiện tại thuộc breakpoint nào.
+  // Đây là cách làm responsive hiện đại, thay thế cho việc lắng nghe sự kiện 'resize'.
+  const screens = Grid.useBreakpoint();
+
+  // `drawerVisible` là state dùng để điều khiển việc đóng/mở menu Drawer trên giao diện mobile.
+  const [drawerVisible, setDrawerVisible] = useState(false);
+
+  // --- PHẦN 4: ĐỊNH NGHĨA CÁC PHẦN GIAO DIỆN PHỤ (SUB-COMPONENTS/MENUS) ---
+
+  // `userMenu` là menu sẽ hiện ra khi người dùng click/hover vào avatar.
+  const userMenu = (
+    <Menu>
+      {/* Chỉ hiển thị phần thông tin cá nhân nếu prop 'user' được truyền vào */}
+      {user && (
+        <>
+          <Menu.Item
+            key="profile-info"
+            style={{ padding: "10px 16px" }}
+            disabled
+          >
+            <Space>
+              <Avatar size="large" src={user.avatarUrl} />
+              <div>
+                <Text strong>{user.name}</Text>
+                <br />
+                <Text type="secondary">{user.email}</Text>
+              </div>
+            </Space>
+          </Menu.Item>
+          <Menu.Divider />
+        </>
+      )}
+      <Menu.Item key="profile" icon={<UserOutlined />}>
+        Trang cá nhân
+      </Menu.Item>
+      <Menu.Item key="statistics" icon={<BarChartOutlined />}>
+        Thống kê
+      </Menu.Item>
+      <Menu.Item key="logout" icon={<LogoutOutlined />} danger>
+        Đăng xuất
+      </Menu.Item>
+    </Menu>
+  );
+
+  // --- PHẦN 5: CÁC HÀM RENDER GIAO DIỆN ---
+
+  // Hàm này trả về JSX cho giao diện trên màn hình lớn (desktop).
+  const renderDesktopView = () => (
+    <>
+      {/* Logo và tiêu đề trang */}
+      <div className="logo-container" style={{ marginRight: "24px" }}>
+        <span
+          style={{
+            color: "white",
+            fontWeight: "bold",
+            fontSize: "24px",
+            letterSpacing: "-0.5px",
+            fontFamily: "'Inter', sans-serif",
+          }}
+        >
+          PENCIL AI
+        </span>
+      </div>
+
+      {/* Menu điều hướng chính ở giữa */}
+      <div style={{ flex: 1 }}>
+        <Menu
+          theme="dark"
+          mode="horizontal"
+          items={navItems}
+          selectedKeys={[defaultSelectedKey]}
+          style={{
+            backgroundColor: "transparent",
+            border: "none",
+            lineHeight: "62px",
+            fontSize: "15px",
+            fontWeight: 500,
+          }}
+        />
+      </div>
+
+      {/* Các nút chức năng bên phải */}
+      <Space size="middle">
+        <Badge count={notificationCount} size="small">
+          <Button
+            type="text"
+            shape="circle"
+            icon={<BellOutlined style={{ color: "white" }} />}
+          />
+        </Badge>
+        <Dropdown overlay={userMenu} trigger={["hover"]}>
+          <a onClick={(e) => e.preventDefault()}>
+            <Avatar
+              src={user?.avatarUrl}
+              icon={!user && <UserOutlined />}
+              style={{ cursor: "pointer" }}
+            />
+          </a>
+        </Dropdown>
+      </Space>
+    </>
+  );
+
+  const renderMobileView = () => (
+    <>
+      {/* Nút hamburger để mở Drawer */}
+      <Button
+        type="text"
+        icon={<MenuOutlined style={{ color: "white" }} />}
+        onClick={() => setDrawerVisible(true)}
+      />
+
+      {/* Logo ở giữa trên mobile */}
+      <div className="logo-container">
+        <span style={{ color: "white", fontWeight: "bold", fontSize: "20px" }}>
+          LOGO
+        </span>
+      </div>
+
+      {/* Các icon chức năng bên phải */}
+      <Space size="middle">
+        <Badge count={notificationCount} size="small">
+          <Button
+            type="text"
+            shape="circle"
+            icon={<BellOutlined style={{ color: "white" }} />}
+          />
+        </Badge>
+        <Avatar src={user?.avatarUrl} icon={!user && <UserOutlined />} />
+      </Space>
+
+      {/* Drawer chứa menu chính, chỉ hiển thị khi `drawerVisible` là true */}
+      <Drawer
+        title="Menu"
+        placement="left"
+        onClose={() => setDrawerVisible(false)}
+        open={drawerVisible}
+        styles={{ body: { padding: 0 } }}
+      >
+        <Menu
+          mode="inline"
+          items={navItems}
+          selectedKeys={[defaultSelectedKey]}
+          onClick={() => setDrawerVisible(false)} // Tự động đóng Drawer khi một mục được chọn
+        />
+      </Drawer>
+    </>
+  );
+
+  // --- PHẦN 6: HÀM RENDER CHÍNH CỦA COMPONENT ---
+  return (
+    <Header
+      style={{
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "space-between",
+        padding: screens.md ? "0 24px" : "0 16px",
+        background: "#eb2f96", // magenta-5 color
+        borderBottom: "1px solid rgba(255, 255, 255, 0.1)",
+        boxShadow: "0 2px 8px rgba(0, 0, 0, 0.15)",
+        position: "sticky",
+        top: 0,
+        zIndex: 1000,
+        backdropFilter: "blur(8px)",
+      }}
+    >
+      {/*
+        Đây là logic responsive chính:
+        - Nếu `screens.md` là true (màn hình từ breakpoint 'md' trở lên), render giao diện desktop.
+        - Ngược lại, render giao diện mobile.
+      */}
+      {screens.md ? renderDesktopView() : renderMobileView()}
+    </Header>
+  );
+}
+
+/*import Image from "next/image";
+
+export default function Home() {
+  return (
+    <div className="font-sans grid grid-rows-[20px_1fr_20px] items-center justify-items-center min-h-screen p-8 pb-20 gap-16 sm:p-20">
+      <main className="flex flex-col gap-[32px] row-start-2 items-center sm:items-start">
+        <Image
+          className="dark:invert"
+          src="/next.svg"
+          alt="Next.js logo"
+          width={180}
+          height={38}
+          priority
+        />
+        <ol className="font-mono list-inside list-decimal text-sm/6 text-center sm:text-left">
+          <li className="mb-2 tracking-[-.01em]">
+            Get started by editing{" "}
+            <code className="bg-black/[.05] dark:bg-white/[.06] font-mono font-semibold px-1 py-0.5 rounded">
+              src/app/page.tsx
+            </code>
+            .
+          </li>
+          <li className="tracking-[-.01em]">
+            Save and see your changes instantly.
+          </li>
+        </ol>
+
+        <div className="flex gap-4 items-center flex-col sm:flex-row">
+          <a
+            className="rounded-full border border-solid border-transparent transition-colors flex items-center justify-center bg-foreground text-background gap-2 hover:bg-[#383838] dark:hover:bg-[#ccc] font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 sm:w-auto"
+            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <Image
+              className="dark:invert"
+              src="/vercel.svg"
+              alt="Vercel logomark"
+              width={20}
+              height={20}
+            />
+            Deploy now
+          </a>
+          <a
+            className="rounded-full border border-solid border-black/[.08] dark:border-white/[.145] transition-colors flex items-center justify-center hover:bg-[#f2f2f2] dark:hover:bg-[#1a1a1a] hover:border-transparent font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 w-full sm:w-auto md:w-[158px]"
+            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Read our docs
+          </a>
+        </div>
+      </main>
+      <footer className="row-start-3 flex gap-[24px] flex-wrap items-center justify-center">
+        <a
+          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
+          href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          <Image
+            aria-hidden
+            src="/file.svg"
+            alt="File icon"
+            width={16}
+            height={16}
+          />
+          Learn
+        </a>
+        <a
+          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
+          href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          <Image
+            aria-hidden
+            src="/window.svg"
+            alt="Window icon"
+            width={16}
+            height={16}
+          />
+          Examples
+        </a>
+        <a
+          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
+          href="https://nextjs.org?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          <Image
+            aria-hidden
+            src="/globe.svg"
+            alt="Globe icon"
+            width={16}
+            height={16}
+          />
+          Go to nextjs.org →
+        </a>
+      </footer>
+    </div>
+  );
+}*/
